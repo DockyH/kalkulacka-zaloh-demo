@@ -1,0 +1,9 @@
+pripad,spotreba,jednotka,obdobi,rocne_kWh,vysledek
+nula,0,kWh,rok,0,prijmout
+pod_limitem,1249,kWh,mesic,14988,prijmout
+na_limitu,1250,kWh,mesic,15000,prijmout
+nad_limitem,1251,kWh,mesic,15012,odmitnout
+jine_jednotky,1.25,MWh,mesic,15000,prijmout
+jine_obdobi,15,MWh,rok,15000,prijmout
+o_kWh_navic,15.001,MWh,rok,15001,odmitnout
+pred_zaokrouhlenim,1250.01,kWh,mesic,15000.12,odmitnout

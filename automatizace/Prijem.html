@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Plyn · Od zprávy k údajům pro výpočet | Hana Dočekalová</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fa;color:#10263a;font:16px/1.48 system-ui,Arial,sans-serif}
+main{width:93%;max-width:880px;margin:20px auto}
+header{background:#10263a;color:white;padding:22px 4%;border-radius:11px 11px 0 0}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,4vw,36px);line-height:1.13;letter-spacing:-.03em;margin:8px 0 12px}
+h2{font-size:18px;margin:14px 0 8px}header b{font:700 12px monospace;letter-spacing:.085em;color:#e3f396}
+section{padding:10px 4% 23px;background:white;border:1px solid #c9d6df}
+select,button,input{font:inherit;padding:9px 10px;min-height:44px;border-radius:6px;max-width:100%;border:1px solid #8295a8;background:white;color:#13324c}
+select,input{width:100%;display:block;margin-top:5px}
+label{display:block;font-size:15px;font-weight:600}label select,label input{font-size:16px;font-weight:400}
+blockquote{border-left:4px solid #2558a2;padding:8px 16px;font-size:18px;background:#edf3fb;margin:14px 0}
+.fields{display:grid;grid-template-columns:1fr .8fr 1.2fr;grid-gap:13px}
+button{font-weight:bold;cursor:pointer;margin:8px 6px 0 0;font-size:15px}
+button.primary{background:#123d76;color:white;border:1px solid transparent}
+button[disabled]{background:#e8edf2;color:#566576;cursor:default}
+button:hover:enabled{box-shadow:0 0 0 2px #8098bd}
+:focus-visible{outline:3px solid #b24b18;outline-offset:3px}
+#panel{background:#fff1e0;border-left:4px solid #a34a15;padding:15px;margin-top:16px}
+#panel.ok{background:#edf7ed;border-color:#286942}
+#panel.done{background:#e7f2ff;border-color:#184c9c}
+#rule{font-size:14px;margin-top:5px;color:#334861}
+#status{font-size:18px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;padding:12px;background:#f1f5fa}
+footer,details{font-size:14px;color:#38536c;padding:12px 0}summary{cursor:pointer}footer{margin:0 2%}
+@media(max-width:540px){main{margin:7px auto;width:97%}.fields{grid-template-columns:1fr 1fr}.fields label:last-child{grid-column:span 2}blockquote{font-size:16px}select,button,input{padding:8px 5px}h2{font-size:17px}}
+@media(max-width:290px){.fields{display:block}button{display:block}label{margin-top:7px}}
+</style></head>
+<body><main>
+<header><b>HANA DOČEKALOVÁ &nbsp; / &nbsp; ENERGETIKA</b><h1>Smí údaj do výpočtu?</h1>
+<p>Porovnejte zprávu s návrhem AI. Odpovědi modelu jsou simulované. Pravidla se vyhodnocují místně.</p></header>
+<section>
+<h2>1 &nbsp; Podklad pro odhad zálohy na plyn</h2>
+<label>Fiktivní zpráva<select id="pick">
+<option value="0">01 · Záměna období</option><option value="1">02 · Chybí období</option><option value="2">03 · Mimo rozsah</option><option value="3">04 · Správný údaj</option><option value="4">05 · Záměna jednotek</option></select></label>
+<blockquote id="source"></blockquote>
+<h2>2 &nbsp; Zkontrolujte převzaté hodnoty</h2>
+<p id="initial"></p>
+<div class="fields">
+<label>Spotřeba<input id="amount" type="text" inputmode="decimal" maxlength="14" autocomplete="off"></label>
+<label>Jednotka<select id="unit"><option>kWh</option><option>MWh</option></select></label>
+<label>Období<select id="period"><option value="">Neuvedeno</option><option value="mesic">Měsíční průměr</option><option value="rok">Rok</option></select></label>
+</div>
+<h2>3 &nbsp; Rozhodněte o předání</h2>
+<div id="panel" role="status" aria-live="polite" aria-atomic="true"><strong id="status"></strong><p id="reason"></p><p id="rule"></p></div>
+<div><button id="accept" class="primary" type="button" disabled>Potvrdit údaje</button><button type="button" id="reject">Vrátit k doplnění</button><button type="button" id="reset">Původní návrh</button></div>
+<details id="out"><summary>Výstup pro navazující aplikaci · JSON</summary><pre id="result"></pre></details>
+<p>Potvrzení pouze připraví místní záznam. Nic se neodesílá a cena se nepočítá.</p>
+<noscript>Pro interaktivní ukázku povolte JavaScript v prohlížeči.</noscript>
+</section>
+<footer>Nová ukázka pro portfolio · Fiktivní údaje · Bez připojení k modelu nebo účtu. Kontrola porovnává návrh s předem ověřenými poli u pěti příkladů.</footer>
+</main>
+<script>
+'use strict';
+const cases=[
+ {id:'P1',source:'Za plyn máme v průměru 1 250 kWh za měsíc. Prosím o přepočet.',ref:['1250','kWh','mesic'],ai:['1250','kWh','rok']},
+ {id:'P2',source:'V podkladech mám spotřebu plynu 980 kWh. Jaká bude záloha?',ref:['980','kWh',''],ai:['980','kWh','mesic']},
+ {id:'P3',source:'Měsíčně spotřebuji v průměru 1 251 kWh plynu.',ref:['1251','kWh','mesic'],ai:['1251','kWh','mesic']},
+ {id:'P4',source:'Za celý rok jsme odebrali 14,4 MWh plynu.',ref:['14.4','MWh','rok'],ai:['14.4','MWh','rok']},
+ {id:'P5',source:'Odběr plynu je 1,2 MWh za měsíc v průměru.',ref:['1.2','MWh','mesic'],ai:['1.2','kWh','mesic']}
+];
+function check(item,values){
+ const [a,u,p]=values, [x,unit,period]=item.ref;
+ const no=(code,reason)=>({code,reason});
+ if(!period)return no('missing','Zdroj neříká, za jak dlouho se plyn spotřeboval. Vraťte podklad k doplnění. Pouhá volba období by byla odhad.');
+ if(typeof a!=='string'||!/^\d{1,8}([,.]\d{1,3})?$/.test(a.trim()))return no('number','Zadejte nezáporné číslo bez oddělovače tisíců, nejvýše se třemi desetinnými místy.');
+ const amount=Number(a.replace(',','.'));
+ if(amount!==Number(x))return no('amount','Hodnota se liší od zdroje. Přepište spotřebu podle zprávy.');
+ if(u!==unit)return no('unit','Jednotka nesouhlasí s podkladem. Jedna MWh odpovídá 1 000 kWh.');
+ if(p!==period)return no('period','Zkontrolujte období. Ve zprávě je měsíční průměr, nebo údaj za celý rok?');
+ const thousandths=Math.round(amount*1000)*(u==='MWh'?1000:1)*(p==='mesic'?12:1);
+ const annual=thousandths/1000;
+ if(thousandths>15000000)return {code:'range',annual,reason:'Hodnota přesahuje 15 MWh za rok. Předejte případ k samostatnému posouzení. Údaj ze zprávy ponechte.'};
+ return {code:'ready',annual,reason:'Hodnota, jednotka a období odpovídají podkladu. Pokud se záznamem souhlasíte, potvrďte ho.'};
+}
+function output(item,values,choice){
+ const r=check(item,values);
+ const decision=choice==='back'?'vraceno':r.code==='ready'&&choice==='ok'?'potvrzeno':r.code==='ready'?'ceka_na_potvrzeni':'pozastaveno';
+ const record={pripad:item.id,rozhodnuti:decision,kontrola:r.code};
+ if(decision==='potvrzeno')record.rocniSpotrebaKWh=r.annual;
+ return record;
+}
+// UI
+const el=id=>document.getElementById(id);
+const value=()=>[el('amount').value,el('unit').value,el('period').value];
+let item;
+function update(choice='wait'){
+ const v=value(),r=check(item,v),obj=output(item,v,choice),done=choice==='back'||obj.rozhodnuti==='potvrzeno',ready=r.code==='ready';
+ el('panel').className=done?'done':ready?'ok':'';
+ el('status').textContent=choice==='back'?'Vráceno k doplnění nebo posouzení':done?'Potvrzeno pro další krok':ready?'Čeká na vaše potvrzení':'Předání pozastaveno';
+ el('reason').textContent=done?(choice==='back'?'Záznam neobsahuje spotřebu pro výpočet.':'Roční spotřeba je připravena v záznamu níže. Změna vstupu potvrzení zruší.'):r.reason;
+ el('rule').textContent=(r.annual!=null?'Přepočet na rok · '+r.annual.toLocaleString('cs-CZ')+' kWh. ':'')+'Limit ukázky · 15 000 kWh za rok včetně.';
+ el('result').textContent=JSON.stringify(obj,null,2);
+ el('out').open=done;
+ el('accept').disabled=!ready||done;el('reject').disabled=done;
+}
+function reset(){
+ item=cases[Number(el('pick').value)];
+ el('source').textContent=item.source;
+ const [a,u,p]=item.ai;
+ el('amount').value=a.replace('.',',');el('unit').value=u;el('period').value=p;
+ el('initial').textContent='Původní návrh · '+a.replace('.',',')+' '+u+(p==='mesic'?' měsíčně':' ročně');
+ update()
+}
+el('pick').onchange=reset; el('amount').oninput=()=>update();
+el('unit').onchange=el('period').onchange=()=>update();
+el('accept').onclick=()=>update('ok');el('reject').onclick=()=>update('back');el('reset').onclick=reset;reset();
+</script></body></html>

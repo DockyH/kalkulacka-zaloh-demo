@@ -1,8 +1,10 @@
-# Kalkulačky energií | Od pracovního nástroje k webové aplikaci
+![Kalkulačka energií. Webová aplikace. React a TypeScript.](portfolio-uvod.jpg)
 
-V energetickém backoffice jsem potřebovala vysvětlit, proč se měsíční záloha nedá odvodit jen ze spotřeby a ceny za megawatthodinu. Navrhla jsem kalkulačky, které mi s odhadem pomáhaly. **Začali je používat i kolegové.**
+# Jak kalkulačka rozlišuje spotřebu a další složky ceny energií
 
-Na tuhle zkušenost jsem navázala vlastní aplikací pro elektřinu a plyn. Na webu je k vyzkoušení její omezená verze s ukázkovými cenami. Plná aplikace zůstává soukromá.
+Při práci v energetice jsem lidem vysvětlovala rozdíl mezi cenou energie, distribucí a stálými platbami. Navrhla jsem si k tomu kalkulačky, které začali používat i kolegové.
+
+V navazující webové aplikaci můžete měnit spotřebu i výši zálohy. Veřejná verze pracuje s ukázkovými cenami a vybranými sazbami.
 
 [Vyzkoušet kalkulačku](https://www.docky.cz/demo/kalkulacka-energii/) · [Jak aplikace funguje](https://www.docky.cz/projekty/kalkulacka-energii)
 

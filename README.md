@@ -40,6 +40,12 @@ V projektu určuji pravidla a očekávané chování. Při vývoji využívám A
 
 Současná aplikace odděluje výpočet v TypeScriptu od formuláře v Reactu. Výpočetní pravidla lze ověřit ve Vitestu a průchod formulářem v Playwrightu. U veřejného dema se už při sestavení omezuje rozsah dat na dvě sazby elektřiny a tři pásma plynu.
 
+## Veřejný TypeScript a React: malý ověřitelný výřez
+
+[Spustitelná samostatná ukázka](ukazka-ts/README.md) převádí dříve popsané hranice a chování formuláře do nového veřejného kódu. Prohlédnout lze [výpočet](ukazka-ts/src/calculation.ts), [rozhraní](ukazka-ts/src/main.tsx), [hraniční testy](ukazka-ts/tests/calculation.test.ts) i [cestu formulářem](ukazka-ts/e2e/calculator.spec.ts). Modelové ceny jsou fiktivní. Ukázka není zkopírována z interní aplikace.
+
+[Historie veřejných CI běhů](https://github.com/DockyH/kalkulacka-zaloh-demo/actions) · [Konfigurace ověření](.github/workflows/verify.yml)
+
 ## Jak ověřit pravidlo bez webu
 
 S pomocí AI jsem pro portfolio připravila [kontrolní příklad v Pythonu](kontrola.py) a [tabulku očekávaných hodnot](priklady.csv). Ukázka ověřuje přepočet a hranici na fiktivních datech. Nepoužívá ceníky ani nevolá web.

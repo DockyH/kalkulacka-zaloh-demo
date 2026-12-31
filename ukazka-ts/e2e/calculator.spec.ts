@@ -1,0 +1,35 @@
+import { test, expect } from "@playwright/test";
+
+test("hranice, odmítnutí, návrat, převod a nezávislá záloha", async ({ page }) => {
+  await page.goto("/");
+  const amount = page.getByLabel("Spotřeba", { exact: true });
+  const result = page.getByRole("region", { name: "Výsledek" });
+  const cost = page.getByTestId("annual-cost");
+  const difference = page.getByTestId("difference");
+  await expect(result).toBeVisible();
+  await expect(cost).toHaveText(/31\s*440,00\s*Kč/);
+  const original = await cost.innerText();
+  await amount.fill("1250,01");
+  await expect(page.getByRole("status")).toContainText("překračuje");
+  await expect(cost).toHaveCount(0);
+  await amount.fill("1251");
+  await expect(cost).toHaveCount(0);
+  await amount.fill("1 250");
+  await expect(page.getByRole("status")).toContainText("bez mezer");
+  await expect(cost).toHaveCount(0);
+  await amount.fill("1250");
+  await expect(cost).toHaveText(original);
+  await page.getByLabel("Jednotka").selectOption("MWh");
+  await page.getByLabel("Období").selectOption("year");
+  await amount.fill("15");
+  await expect(cost).toHaveText(original);
+  await page.getByLabel("Dosavadní měsíční záloha").fill("2700");
+  await expect(cost).toHaveText(original);
+  await expect(difference).toHaveText(/960,00\s*Kč/);
+  await amount.fill("");
+  await expect(cost).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("Zadejte");
+  await amount.fill("0");
+  await expect(cost).toHaveText(/1\s*440,00\s*Kč/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
